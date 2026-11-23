@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Friendlies</title>
+    <link rel="icon" href="data:,">
+    <link rel="preload" as="image" href="./ui/pitch.jpg">
+    <style>
+      :root { --u: 1; --x0: max(8.5vw, calc(40px * var(--u))); --navy: #17243a; --sun: #ffe14a; --cream: #fff8ea; }
+      html, body { margin: 0; height: 100%; overflow: hidden; background: #1d3a4a; font-family: system-ui, "Segoe UI", sans-serif; color: #fff; user-select: none; }
+      #view, #view canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+      #view canvas { transition: filter 0.3s; }
+      body.deep #view canvas { filter: blur(calc(9px * var(--u))) saturate(0.9); }
+
+      /* --- over a match: the score, the clock, what is being told --- */
+      #top { position: fixed; top: 14px; left: 50%; transform: translateX(-50%); display: flex; gap: 14px; align-items: center; padding: 8px 18px; border-radius: 14px; background: rgba(18, 28, 44, 0.62); font-weight: 700; font-size: 22px; letter-spacing: 0.02em; }
+      .team-dot { width: 14px; height: 14px; border-radius: 50%; }
+      #clock { font-weight: 600; font-size: 16px; opacity: 0.85; min-width: 44px; text-align: center; }
+      #toast { position: fixed; top: 24%; left: 50%; transform: translate(-50%, -50%) scale(0.9); font-size: 54px; font-weight: 800; text-shadow: 0 4px 0 rgba(0, 0, 0, 0.25); opacity: 0; transition: opacity 0.2s, transform 0.2s; pointer-events: none; white-space: nowrap; }
+      #toast.on { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+      #toast.goal { font-size: 92px; font-weight: 900; letter-spacing: 0.01em; color: #fff; -webkit-text-stroke: 3px var(--side, #fff); paint-order: stroke fill; text-shadow: 0 7px 0 var(--side, rgba(0, 0, 0, 0.25)), 0 12px 18px rgba(0, 0, 0, 0.3); }
+      #toast.goal.on { animation: goal 0.55s cubic-bezier(0.2, 1.6, 0.4, 1) both; }
+      @keyframes goal { 0% { transform: translate(-50%, -50%) scale(0.2) rotate(-8deg); opacity: 0; } 60% { opacity: 1; } 100% { transform: translate(-50%, -50%) scale(1) rotate(-3deg); opacity: 1; } }
+      #power { position: fixed; bottom: 64px; left: 50%; transform: translateX(-50%); width: 220px; height: 12px; border-radius: 8px; background: rgba(18, 28, 44, 0.55); overflow: hidden; opacity: 0; transition: opacity 0.1s; }
+      #power.on { opacity: 1; }
+      #bar { height: 100%; width: 0; background: #ffe14a; }
+      #bar.shoot { background: #ff5a3c; }
+      #hint { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); font-size: 13px; padding: 6px 14px; border-radius: 10px; background: rgba(18, 28, 44, 0.5); white-space: nowrap; display: flex; align-items: center; gap: 6px; transition: opacity 0.6s; }
+      #hint.gone { opacity: 0; }
+      #cam { position: fixed; top: 18px; right: 18px; font-size: 13px; padding: 6px 12px; border-radius: 10px; background: rgba(18, 28, 44, 0.5); transition: opacity 0.6s; }
+      #cam.gone { opacity: 0; }
+      #out { position: fixed; top: 16px; left: 18px; border: 0; border-radius: 10px; background: rgba(18, 28, 44, 0.5); color: #fff; font: inherit; font-size: 13px; font-weight: 700; padding: 6px 12px; cursor: pointer; display: none; }
+      #out:hover { background: rgba(18, 28, 44, 0.8); }
+      body.match #out { display: block; }
+      body.shot #hint, body.shot #cam, body.shot #out { display: none; }
+      body:not(.match) #top, body:not(.match) #hint, body:not(.match) #cam, body:not(.match) #power, body:not(.match) #toast { display: none; }
+      body.ui #top, body.ui #hint, body.ui #cam, body.ui #power, body.ui #out, body.ui #toast { display: none; }
+
+      /* --- the lettering (src/letters.js): the page gives it its colours --- */
+      .lt { display: block; overflow: visible; --paint: var(--cream); --edge: var(--navy); --shade: var(--navy); flex: none; }
+      .lt-s { stroke: var(--shade); } .lt-e { stroke: var(--edge); } .lt-p { stroke: var(--paint); transition: stroke 0.12s; }
+      .lt-ball { transform-box: fill-box; transform-origin: center; animation: turn 9s linear infinite; }
+      svg.ball { display: block; }
+      @keyframes turn { to { transform: rotate(360deg); } }
+      .logo { position: absolute; left: var(--x0); top: 14vh; transform-origin: 0 0; transform: rotate(-3deg); transition: transform 0.38s cubic-bezier(0.3, 1.25, 0.5, 1), top 0.38s cubic-bezier(0.3, 1.25, 0.5, 1); }
+      .logo .lt { --paint: var(--sun); --shade: #e8443a; width: calc(600px * var(--u)); height: auto; }
+
+      /* --- while it is made ready: the pitch itself, as a picture, until the real one is there; and between one place
+         and the next, what was there, gone soft --- */
+      .shadeL { position: absolute; inset: 0; background: linear-gradient(90deg, rgba(14, 24, 42, 0.86), rgba(14, 24, 42, 0.52) 32%, rgba(14, 24, 42, 0) 60%), linear-gradient(0deg, rgba(14, 24, 42, 0.55), rgba(14, 24, 42, 0) 24%); }
+      #load { position: fixed; inset: 0; z-index: 50; overflow: hidden; background: #1d3a4a; transition: opacity 0.45s; }
+      #load .pic { position: absolute; inset: 0; background: center / cover no-repeat; }
+      #load.first .pic { background-image: url(./ui/pitch.jpg); }
+      #load.soft .pic { inset: -4%; filter: blur(calc(14px * var(--u))) brightness(0.78); }
+      #load:not(.first) .shadeL, #load:not(.first) .logo, #load:not(.first) .track, #load:not(.first) .say, #load.first .wait { display: none; }
+      #load .track { position: absolute; left: calc(var(--x0) + 6px * var(--u)); top: calc(14vh + 196px * var(--u)); width: calc(300px * var(--u)); height: calc(30px * var(--u)); }
+      #load .track i { position: absolute; left: 0; top: 50%; height: calc(6px * var(--u)); margin-top: calc(-3px * var(--u)); border-radius: 9px; }
+      #load .track .ln { right: 0; background: rgba(255, 248, 234, 0.4); box-shadow: 0 0 0 calc(2.5px * var(--u)) var(--navy); }
+      #load .track .fl { right: 0; background: var(--sun); transform-origin: 0 50%; transform: scaleX(var(--p, 0)); transition: transform 0.7s cubic-bezier(0.3, 0.7, 0.4, 1); will-change: transform; }
+      #load .track .bd { height: calc(30px * var(--u)); width: calc(30px * var(--u)); margin: calc(-15px * var(--u)) 0 0 calc(-15px * var(--u)); transform: translateX(calc(var(--p, 0) * 300px * var(--u))); transition: transform 0.7s cubic-bezier(0.3, 0.7, 0.4, 1); will-change: transform; }
+      #load .spin { width: 100%; height: 100%; animation: turn 1.05s linear infinite; will-change: transform; }
+      #load .say { position: absolute; left: calc(var(--x0) + 6px * var(--u)); top: calc(14vh + 240px * var(--u)); font-size: calc(18px * var(--u)); font-weight: 800; text-shadow: 0 calc(2px * var(--u)) 0 rgba(14, 24, 42, 0.6); }
+      #load .wait { position: absolute; left: 50%; top: 50%; width: 8vh; height: 8vh; margin: -4vh 0 0 -4vh; }
+      #load .hop { width: 100%; height: 100%; animation: hop 0.42s cubic-bezier(0.2, 0.7, 0.5, 1) infinite alternate; will-change: transform; }
+      @keyframes hop { from { transform: translateY(2.5vh); } to { transform: translateY(-3vh); } }
+
+      /* --- the title, the room, and the menu over a match --- */
+      #ui { position: fixed; inset: 0; z-index: 20; display: none; }
+      body.ui #ui { display: block; }
+      #ui .veil { position: absolute; inset: 0; background: rgba(14, 24, 42, 0.36); opacity: 0; transition: opacity 0.3s; }
+      body.deep #ui .veil { opacity: 1; }
+      body.deep #ui .logo { transform: rotate(-3deg) scale(0.4); top: 5.5vh; }
+      .col { position: absolute; left: var(--x0); top: calc(14vh + 172px * var(--u)); right: 4vw; transition: top 0.38s cubic-bezier(0.3, 1.25, 0.5, 1); }
+      body.deep .col { top: calc(5.5vh + 84px * var(--u)); }
+      .head { min-height: calc(8px * var(--u)); }
+      .head .lt { --paint: var(--sun); margin-left: calc(-4px * var(--u)); }
+      .sub { font-size: calc(16px * var(--u)); font-weight: 800; letter-spacing: 0.1em; opacity: 0.85; margin: calc(2px * var(--u)) 0 calc(12px * var(--u)) calc(2px * var(--u)); min-height: calc(4px * var(--u)); }
+      .sub:empty { margin: 0 0 calc(8px * var(--u)); }
+      .list { position: relative; }
+      .it { position: relative; display: flex; align-items: center; gap: calc(22px * var(--u)); width: max-content; max-width: 100%; margin: 0; padding: calc(4px * var(--u)) calc(14px * var(--u)) calc(4px * var(--u)) calc(48px * var(--u)); border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; outline: none; opacity: 0.88; transition: transform 0.18s cubic-bezier(0.3, 1.7, 0.5, 1), opacity 0.15s; }
+      .it.on { transform: translateX(calc(13px * var(--u))); opacity: 1; }
+      .it.on .nm .lt { --paint: var(--sun); }
+      .it.off { opacity: 0.36; cursor: default; }
+      .it.gap { margin-top: calc(16px * var(--u)); }
+      .it.in { animation: in 0.36s cubic-bezier(0.2, 1.25, 0.4, 1) backwards; animation-delay: calc(var(--i) * 42ms); }
+      @keyframes in { from { opacity: 0; transform: translateX(calc(-26px * var(--u))); } }
+      .list.vals .nm { width: calc(330px * var(--u)); }
+      .list.vals .tr { margin-left: calc(40px * var(--u)); }
+      .mark { position: absolute; left: calc(4px * var(--u)); top: 0; width: calc(32px * var(--u)); height: calc(32px * var(--u)); pointer-events: none; transition: transform 0.26s cubic-bezier(0.3, 1.45, 0.5, 1); z-index: 1; }
+      .mark .rollin { width: 100%; height: 100%; transition: transform 0.3s cubic-bezier(0.3, 1, 0.5, 1); }
+      .mark.hop .jump { animation: mhop 0.26s cubic-bezier(0.3, 0, 0.6, 1); }
+      .mark .jump { width: 100%; height: 100%; }
+      @keyframes mhop { 40% { transform: translateY(calc(-9px * var(--u))) scale(1.08); } }
+      .tr { position: relative; width: calc(230px * var(--u)); height: calc(30px * var(--u)); cursor: pointer; touch-action: none; }
+      .tr i { position: absolute; left: 0; top: 50%; height: calc(6px * var(--u)); margin-top: calc(-3px * var(--u)); border-radius: 9px; }
+      .tr .ln { right: 0; background: rgba(255, 248, 234, 0.4); box-shadow: 0 0 0 calc(2.5px * var(--u)) var(--navy); }
+      .tr .fl { background: var(--sun); }
+      .tr .bd { height: calc(24px * var(--u)); width: calc(24px * var(--u)); margin: calc(-12px * var(--u)) 0 0 calc(-12px * var(--u)); transition: transform 0.15s; }
+      .it.on .tr .bd { transform: scale(1.25); }
+      .num { font-size: calc(18px * var(--u)); font-weight: 900; color: var(--sun); min-width: 2em; text-shadow: 0 calc(2px * var(--u)) 0 var(--navy); }
+      .pk { display: flex; align-items: center; gap: calc(12px * var(--u)); }
+      .pk .ar { opacity: 0; transition: opacity 0.12s; cursor: pointer; padding: calc(4px * var(--u)); }
+      .pk .ar .lt { --paint: var(--sun); }
+      .it.on .pk .ar { opacity: 1; } .it.on .pk .ar.end { opacity: 0.25; }
+      .note { margin: calc(12px * var(--u)) 0 0 calc(50px * var(--u)); font-size: calc(16px * var(--u)); font-weight: 700; opacity: 0.9; min-height: calc(20px * var(--u)); text-shadow: 0 calc(2px * var(--u)) 0 rgba(14, 24, 42, 0.6); }
+      .foot { position: absolute; left: calc(var(--x0) + 4px * var(--u)); bottom: 3.4vh; display: flex; align-items: center; gap: calc(20px * var(--u)); font-size: calc(14px * var(--u)); font-weight: 700; opacity: 0.8; }
+      .foot span { display: flex; align-items: center; gap: calc(7px * var(--u)); }
+      .by { position: absolute; right: var(--x0); bottom: 3.4vh; font-size: calc(13px * var(--u)); font-weight: 700; opacity: 0.6; transition: opacity 0.3s; }
+      body.deep .by { opacity: 0; }
+      .cap { display: inline-block; min-width: 1.1em; padding: 0.1em 0.5em 0.14em; border-radius: 0.42em; background: var(--cream); color: var(--navy); border-bottom: 0.2em solid #cfc5ab; font-weight: 900; font-size: 0.86em; text-align: center; line-height: 1.25; }
+      .pad, .mse { display: inline-block; vertical-align: middle; width: 1.75em; height: 1.75em; flex: none; }
+      .or { font-style: normal; font-weight: 700; font-size: 0.8em; opacity: 0.7; }
+      /* the two sides, in a room */
+      .teams { display: flex; gap: calc(18px * var(--u)); margin: calc(4px * var(--u)) 0 calc(18px * var(--u)) calc(48px * var(--u)); }
+      .side { width: calc(255px * var(--u)); border-radius: calc(16px * var(--u)); background: rgba(14, 24, 42, 0.8); border: calc(3px * var(--u)) solid var(--navy); overflow: hidden; transform: rotate(-1deg); min-height: calc(150px * var(--u)); }
+      .side + .side { transform: rotate(1deg); }
+      .side h3 { margin: 0; padding: calc(7px * var(--u)) calc(12px * var(--u)) calc(3px * var(--u)); background: var(--kit); border-bottom: calc(3px * var(--u)) solid var(--navy); }
+      .who { padding: calc(6px * var(--u)) calc(14px * var(--u)) 0; font-size: calc(17px * var(--u)); font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .who.bot { opacity: 0.42; font-weight: 600; }
+      .who.me { color: var(--sun); }
+      /* the controls */
+      .ctl { display: flex; gap: calc(54px * var(--u)); margin: calc(6px * var(--u)) 0 calc(20px * var(--u)) calc(50px * var(--u)); font-size: calc(17px * var(--u)); font-weight: 700; }
+      .keys { display: grid; grid-template-columns: auto auto; gap: calc(9px * var(--u)) calc(16px * var(--u)); align-items: center; align-content: start; }
+      .keys b { display: flex; gap: calc(5px * var(--u)); align-items: center; font-weight: inherit; }
+      /* full time */
+      .score { display: flex; align-items: center; gap: calc(16px * var(--u)); margin: calc(2px * var(--u)) 0 0 calc(44px * var(--u)); }
+      .score .dot { width: calc(26px * var(--u)); height: calc(26px * var(--u)); border-radius: 50%; border: calc(4px * var(--u)) solid var(--navy); }
+      .result { margin: calc(2px * var(--u)) 0 calc(14px * var(--u)) calc(44px * var(--u)); }
+      .result .lt { --paint: var(--side, var(--cream)); }
+      .credits { margin: calc(4px * var(--u)) 0 calc(14px * var(--u)) calc(50px * var(--u)); max-width: calc(640px * var(--u)); max-height: 56vh; overflow: auto; font-size: calc(15px * var(--u)); font-weight: 600; line-height: 1.5; }
+      .credits b { color: var(--sun); }
+    </style>
+  </head>
+  <body>
+    <div id="view"></div>
+    <div id="top"><span class="team-dot" style="background:#e8443a"></span><span id="score">0  –  0</span><span class="team-dot" style="background:#3d7df0"></span><span id="clock">3:00</span></div>
+    <div id="toast"></div>
+    <div id="power"><div id="bar"></div></div>
+    <div id="cam"></div>
+    <div id="hint"></div>
+    <button id="out">Menu</button>
+    <div id="ui">
+      <div class="shadeL"></div><div class="veil"></div>
+      <div class="logo"><!--logo--></div>
+      <div class="col"><div class="head" id="head"></div><div class="sub" id="sub"></div><div id="body"></div><div class="list" id="list"></div><div class="note" id="note"></div></div>
+      <div class="foot" id="foot"></div>
+      <div class="by" id="by"></div>
+    </div>
+    <div id="load" class="first">
+      <div class="pic"></div><div class="shadeL"></div>
+      <div class="logo"><!--logo--></div>
+      <div class="track"><i class="ln"></i><i class="fl"></i><i class="bd"><div class="spin"><!--ball--></div></i></div>
+      <div class="say"></div>
+      <div class="wait"><div class="hop"><div class="spin"><!--ball--></div></div></div>
+    </div>
+    <script>
+      // What is across the window while the game is fetched and made: a picture of the pitch as the title has it,
+      // with the game's name and a line that fills, which the real pitch takes the place of when it is there. And
+      // between one place and the next (the title, a match): the last of what was there, gone soft, and the ball.
+      // What moves here is moved by the browser's own drawing, so it goes on however busy the page is.
+      (() => {
+        const q = new URLSearchParams(location.search), el = document.getElementById('load'), root = document.documentElement;
+        const fit = () => root.style.setProperty('--u', Math.min(2, Math.max(0.5, Math.min(innerHeight / 900, innerWidth / 1280))).toFixed(3));
+        fit(); addEventListener('resize', fit);
+        if (q.has('capture') || q.has('patch-test') || q.has('play')) { el.remove(); window.poster = { off: true, say() {}, to() {}, open: async () => {}, close: async () => {} }; return; }
+        const say = el.querySelector('.say'), pic = el.querySelector('.pic'), wait = (ms) => new Promise((r) => setTimeout(r, ms));
+        let p = 0, closed = true, busy = Promise.resolve();
+        window.poster = {
+          get closed() { return closed; },
+          /** What is being done, in a few words. */
+          say(text) { say.textContent = text; },
+          /** How far along it is, 0 to 1 (it never goes back). */
+          to(v) { if (v > p) { p = Math.min(1, v); el.style.setProperty('--p', p.toFixed(3)); } },
+          /** Done: it fades off what has been made behind it. */
+          open() { return busy = busy.then(async () => {
+            if (!closed) return; closed = false;
+            el.style.opacity = 0; await wait(460);
+            el.style.display = 'none'; el.classList.remove('first'); pic.style.backgroundImage = '';
+          }); },
+          /** Comes across what is there, to stay until it is opened again. `picture`: the last of what was there. */
+          close(text = '', picture = '') { return busy = busy.then(async () => {
+            if (closed) return; closed = true;
+            pic.style.backgroundImage = picture ? `url(${picture})` : ''; el.classList.add('soft');
+            el.style.opacity = 0; el.style.display = ''; void el.offsetWidth; el.style.opacity = 1; await wait(260);
+          }); },
+        };
+      })();
+    </script>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

@@ -1,0 +1,20 @@
+Friendlies' art
+
+Our own art in this repository is dedicated to the public domain under CC0 1.0
+(https://creativecommons.org/publicdomain/zero/1.0/):
+
+- the houses, stairs, trees and plants in public/place/*.glb and the six players in public/players/*.glb (meshes and
+  textures generated for this game from its own concept pictures, then cut apart, sized and packed by us);
+- the paintings in public/place/*.jpg (the court, the ground, the fifteen stretches of wall, the far sky and bay) and
+  the loading picture public/ui/pitch.jpg (generated for this game, or a still of it);
+- everything drawn in code: the lettering, the players' faces and shirt numbers, the ball, the cage, goals and
+  bunting, the pictures of keys and pad buttons.
+
+The rest keeps the licence it came with:
+
+- public/sound/music-*.ogg: five pieces by Kevin MacLeod (incompetech.com) under CC BY 4.0
+  (https://creativecommons.org/licenses/by/4.0/, the text is in public/LICENSES/), converted to Ogg Vorbis. Credit
+  them as CREDITS.md does.
+
+ASSETS.md lists every file and where it came from. MISSING_ASSETS.md lists what the released game has that this
+repository doesn't (its sounds), and those files' own terms.
