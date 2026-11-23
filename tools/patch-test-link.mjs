@@ -2,6 +2,7 @@
 // test link: the play page for that version, with sign-in, rooms and direct links, for whoever is given the link.
 // It stops there: nothing is tested on this PC, nothing is submitted, and players of the game never get it.
 //   node tools/patch-test-link.mjs <owner/slug> [--version x.y.z to carry on one already uploaded]
+//                                              [--commit <full hash> --tag <tag>: the commit it was built from, its tag pushed already]
 // It talks to Patch through `pch mcp` (Patch's own tools, signed in as pch is), so no key is read or shown here.
 import { spawn, execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -32,7 +33,8 @@ try {
   pch.stdin.write(`${JSON.stringify({ jsonrpc: '2.0', method: 'notifications/initialized' })}\n`);
   let version = at >= 0 ? args[at + 1] : null, answer;
   if (!version) {
-    answer = await tool('publish', { project, files, root: dist });
+    const from = (name) => { const i = args.indexOf(`--${name}`); return i >= 0 ? args[i + 1] : undefined; };
+    answer = await tool('publish', { project, files, root: dist, ...(from('commit') ? { commit: from('commit'), tag: from('tag') } : {}) });
     mkdirSync(resolve(here, '.rig'), { recursive: true });
     writeFileSync(resolve(here, '.rig/publish-answer.json'), JSON.stringify(answer, null, 1));
     version = answer.version ?? answer.release?.version;

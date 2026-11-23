@@ -114,6 +114,8 @@ function crew() {
     if (byGame && !bots[i]) bots[i] = createBot(match, p, { seed: 5 + i + (role === 'title' ? match.seed ?? 0 : 0), feeds: practice ? match.players[you] : null, rowdy: role === 'title' });
     else if (!byGame && bots[i]) { bots[i] = null; Object.assign(p.in, { mx: 0, mz: 0, sprint: false, pass: false, shoot: false, slide: false }); }
   });
+  // (with other people: each of them has their name over their player)
+  game.view.setNames(role === 'host' || role === 'shown' ? net.names() : []);
 }
 /** The title: a match that plays itself, behind the menu. */
 const title = () => make({ sides: 3, role: 'title' });

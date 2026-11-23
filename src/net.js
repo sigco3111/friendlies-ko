@@ -147,6 +147,8 @@ export function createNet({ onChange = () => {}, onStage = () => {}, onHost = ()
     // --- while a match is played: the host's ---
     /** What a player of the match is being asked to do by whoever plays them from another page (or null: nobody, or nothing heard lately). */
     asked(seat) { const id = data?.seats?.[seat]; if (!id || id === room?.me.id) return null; const i = inputs.get(id); return i && now() - i.at < 1.5 ? i : null; },
+    /** The name of whoever plays each player of the match from another page (null: you, or nobody). */
+    names() { return (data?.seats ?? []).map((id) => (id && id !== room?.me.id ? room?.players.find((p) => p.id === id)?.name ?? null : null)); },
     /** Who plays a player of the match: 'me', 'them' (someone on another page) or 'host' (nobody: the host plays them). */
     plays(seat) { const id = data?.seats?.[seat]; return !id ? 'host' : id === room?.me.id ? 'me' : 'them'; },
     /** Once a sixtieth of a second, after the match has been moved on: says the match, and what has happened in it, to everyone else. */

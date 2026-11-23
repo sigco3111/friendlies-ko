@@ -223,6 +223,9 @@ export function createView(m, { canvasHost, you = 0 }) {
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
   renderer.toneMapping = THREE.NeutralToneMapping; renderer.toneMappingExposure = 1.13;
   canvasHost.appendChild(renderer.domElement);
+  // (names, over the players other people are playing: words on the page, set where each player is in the picture)
+  const tagBox = document.createElement('div'); tagBox.className = 'tags'; canvasHost.appendChild(tagBox);
+  let tags = [], tagKey = ''; const _tag = new THREE.Vector3();
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(32, 1, 0.3, 1400);
   const { L, W, goal } = m;
@@ -451,7 +454,7 @@ export function createView(m, { canvasHost, you = 0 }) {
     dispose() {
       const seen = new Set(), drop = (t) => { if (t?.isTexture && !seen.has(t)) { seen.add(t); t.dispose(); } };
       scene.traverse((o) => { o.geometry?.dispose(); for (const mat of [].concat(o.material ?? [])) { for (const v of Object.values(mat)) drop(v); mat.dispose(); } });
-      for (const p of composer.passes) p.dispose?.(); composer.dispose?.(); renderer.dispose(); renderer.forceContextLoss?.(); renderer.domElement.remove();
+      for (const p of composer.passes) p.dispose?.(); composer.dispose?.(); renderer.dispose(); renderer.forceContextLoss?.(); renderer.domElement.remove(); tagBox.remove();
     },
     /** What the match says has happened, where it is something to be seen: paper for a goal, a shake as the net takes the ball. */
     event(e) { if (e.what === 'goal') throwPaper(e.team, e.team === 0 ? 1 : -1); else if (e.what === 'net' && m.phase === 'goal') cam.shake = clamp(e.speed / 20, 0.2, 1); },
@@ -506,6 +509,20 @@ export function createView(m, { canvasHost, you = 0 }) {
       aimCamera(dt);
       place?.sight(camera);
       composer.render();
+      // (each name stands just over its player's head, lower when they are on the ground; out of the picture, it is not there)
+      for (const t of tags) {
+        const p = m.players[t.i], f = figures[t.i]; if (!p || !f) { t.el.style.display = 'none'; continue; }
+        _tag.set(p.x, p.y + (f.top ?? 1.8) * (1 - 0.5 * clamp(f.lie ?? 0, 0, 1)) + 0.2, p.z).project(camera);
+        const seen = _tag.z < 1 && Math.abs(_tag.x) < 1.05 && Math.abs(_tag.y) < 1.1;
+        t.el.style.display = seen ? '' : 'none';
+        if (seen) t.el.style.transform = `translate(${((_tag.x * 0.5 + 0.5) * blur.w).toFixed(1)}px, ${((-_tag.y * 0.5 + 0.5) * blur.h).toFixed(1)}px) translate(-50%, -100%)`;
+      }
+    },
+    /** Whose name goes over each player: one for each player of the match, or nothing for a player with none. */
+    setNames(list = []) {
+      const key = list.map((n, i) => (n && m.players[i] ? `${i}:${m.players[i].team}:${n}` : '')).join('|'); if (key === tagKey) return; tagKey = key;
+      tagBox.textContent = ''; tags = [];
+      list.forEach((name, i) => { if (!name || !m.players[i]) return; const el = document.createElement('div'); el.className = 'tag'; el.textContent = name; el.style.setProperty('--kit', KITS[m.players[i].team].shirt); el.style.display = 'none'; tagBox.appendChild(el); tags.push({ i, el }); });
     },
   };
   return view;
