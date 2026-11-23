@@ -91,7 +91,7 @@ export function createMenu({ net, snd, host, kits, tracks, credits }) {
         ],
       };
     }
-    if (pg === 'pause') return { head: g.practice ? 'Practice' : 'Paused', note: g.role === 'alone' ? '' : 'The match goes on.', items: [
+    if (pg === 'pause') return { head: g.practice ? 'Practice' : 'Paused', note: g.role === 'alone' ? '' : `The match goes on.${g.line ? ` ${g.line}` : ''}`, items: [
       A('keep', 'Resume', resume), ...(g.role === 'alone' ? [A('again', 'Start again', () => { snd('start'); open = false; host.does('again'); draw(); })] : []),
       A('controls', 'Controls', go('controls'), { small: true, gap: true }), A('settings', 'Settings', go('settings'), { small: true }), A('title', 'Leave the match', does('title', 'back'), { small: true }),
     ] };

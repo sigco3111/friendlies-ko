@@ -146,7 +146,7 @@ const menu = createMenu({
   host: {
     titled,
     /** The match there is, as the menu needs to know it (none, while the title's own goes on). */
-    game() { const g = real(); return g ? { role: g.role, practice: g.practice, over: g.match.phase === 'over', score: g.match.score } : null; },
+    game() { const g = real(); return g ? { role: g.role, practice: g.practice, over: g.match.phase === 'over', score: g.match.score, line: lineSays(g) } : null; },
     pressed: press,
     /** A setting was changed. */
     set(key) { uis.refresh(); game?.sound?.refresh(); if (key === 'view') { look(); nameCam(); } if (key === 'graphics') requality(); },
@@ -171,6 +171,12 @@ const menu = createMenu({
 $('out').addEventListener('click', (e) => { menu.toggle(); e.currentTarget.blur(); });
 
 const NOTHING = { mx: 0, mz: 0, sprint: false, pass: false, shoot: false, slide: false };
+/** With other people: how the match is reaching this page, in a few words (for the menu over it, when something seems off). */
+function lineSays(g) {
+  if (g.role === 'host') return 'You are the host.';
+  const l = g.role === 'shown' ? net.line : null; if (!l) return '';
+  return `${l.direct ? 'Direct link' : 'Through the room'}, ${l.behind} ms behind${l.stood ? `, ${l.stood} ${l.stood === 1 ? 'stall' : 'stalls'}` : ''}.`;
+}
 /** How much is drawn has been changed (in the settings, by Patch, or because pictures were coming too slowly). */
 function requality() { (game ?? ghost)?.view.setQuality(level()); settle(performance.now()); }
 try { window.patch?.addEventListener?.('qualitychange', requality); } catch { /* (no such thing here) */ }
@@ -266,7 +272,10 @@ if (!capture) {
     // (a match alone is held still while its menu is up: the others go on, since the other people do)
     const still = game && game.role === 'alone' && menu.up && game.match.phase !== 'over';
     if (game && still !== Boolean(game.still)) { game.still = still; game.sound?.hold(still); }
-    if (game) { if (n === 0 || still) { if (still) { const s = input.read(); if (s.any) press(); } if (seen) game.view.draw(0); } else for (let i = 0; i < n && game; i++) tick(1 / 60, seen && i === n - 1, n / 60); }
+    // (A match that is only shown here is not played here: it is set to where the host has it now at every picture,
+    // however often pictures come, and not in sixtieths.)
+    if (game && game.role === 'shown') { if (seen) tick(dt || 1 / 60, true, dt); }
+    else if (game) { if (n === 0 || still) { if (still) { const s = input.read(); if (s.any) press(); } if (seen) game.view.draw(0); } else for (let i = 0; i < n && game; i++) tick(1 / 60, seen && i === n - 1, n / 60); }
   };
   // (pictures coming too slowly, with how much is drawn left to the game: less is drawn from here on)
   const frame = (now) => { pump(now, true); if (game && !test && drawn(now)) requality(); requestAnimationFrame(frame); };

@@ -1,6 +1,6 @@
 {
   "project": "blendi/friendlies",
-  "version": "1.0.6",
+  "version": "1.0.7",
   "channel": "public",
   "files": "dist",
   "recipe": {

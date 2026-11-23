@@ -17,7 +17,9 @@ import { pack, createShown, packInput, takeInput } from './wire.js';
 
 const MOST = 10;            // players in a room: five a side
 const ROOM_EVERY = 3;       // through the room, the match is told every so many sixtieths of a second (20 a second: a room takes 30 messages a second from a player)
-const LINK_EVERY = 2;       // over a direct link, every so many (30 a second)
+// (over direct links it is told every sixtieth while there are few of them, and every other one to more: the closer
+// together the tellings come, the closer behind the host everyone else can be shown)
+const linkEvery = (links) => (links <= 4 ? 1 : 2);
 
 export function createNet({ onChange = () => {}, onStage = () => {}, onHost = () => {} } = {}) {
   const patch = globalThis.patch?.rooms ? globalThis.patch : null;
@@ -158,20 +160,23 @@ export function createNet({ onChange = () => {}, onStage = () => {}, onHost = ()
       const news = happened.map((e) => [++said, tick, e]);
       const unlinked = them.some((p) => !links.has(p.id));
       for (const e of news) { for (const l of links.values()) try { l.send({ k: 'e', e }); } catch { /* (more than it can carry: they will see it in the match as told) */ } if (unlinked) waiting.push(e); }
-      const snap = tick % LINK_EVERY === 0 || tick % ROOM_EVERY === 0 ? pack(m, tick) : null;
+      const LINK_EVERY = linkEvery(links.size), snap = tick % LINK_EVERY === 0 || tick % ROOM_EVERY === 0 ? pack(m, tick) : null;
       if (snap && tick % LINK_EVERY === 0) for (const l of links.values()) try { l.send({ k: 's', s: snap }, { reliable: false }); } catch { /* (let go: the next one replaces it) */ }
       if (snap && unlinked && tick % ROOM_EVERY === 0) { try { room.send(waiting.length ? { k: 's', s: snap, e: waiting } : { k: 's', s: snap }); } catch { /* (too big or too fast: the next) */ } waiting = []; }
     },
     /** The host's count of sixtieths, taken up from where the last host left it, so that nobody is told an older time. */
     get resumeTick() { return Math.max(0, shown.newest) + 1; },
+    /** How the match is reaching this page (not the host's): by a direct link or through the room, how far behind it is shown (ms), and how often the tellings ran out. */
+    get line() { if (!room || room.isHost) return null; const s = shown.stats; return { direct: links.has(room.host), behind: Math.round(s.delay * 1000), rate: Math.round(s.rate), uneven: Math.round(s.uneven * 1000), coasted: s.coasted, stood: s.stood }; },
 
     // --- while a match is played: everyone else's ---
     /** Says what this page's player asks, to the host. Through a room, only when it changes, and now and then. */
     ask(input) {
       if (!room || room.isHost) return;
       const a = packInput(input), t = now(), l = links.get(room.host);
-      if (l) { try { l.send({ k: 'i', a }, { reliable: false }); } catch { /* (let go) */ } return; }
       const same = lastIn && a[0] === lastIn[0] && a[1] === lastIn[1] && a[2] === lastIn[2], buttons = lastIn && a[2] !== lastIn[2];
+      // (over a direct link: at once when it changes, and sixty times a second besides, however often pictures are drawn)
+      if (l) { if (same && t - lastInAt < 1 / 60 - 0.002) return; lastIn = a; lastInAt = t; try { l.send({ k: 'i', a }, { reliable: false }); } catch { /* (let go) */ } return; }
       if ((same && t - lastInAt < 0.2) || (!same && !buttons && t - lastInAt < 0.05)) return;
       lastIn = a; lastInAt = t;
       try { room.send({ k: 'i', a }, { to: room.host }); } catch { /* (said too fast: let go) */ }
@@ -179,7 +184,6 @@ export function createNet({ onChange = () => {}, onStage = () => {}, onHost = ()
     /** Sets `m` to the match as it is to be shown now; gives what has happened in it up to then, to be shown and heard. */
     show(m) {
       const t = shown.show(m, now()), due = [];
-      shown.delay = links.has(room?.host) ? 0.075 : 0.125;
       if (t < 0) return due;
       while (events.length && events[0].t / 60 <= t + 0.001) due.push(events.shift().e);
       return due;

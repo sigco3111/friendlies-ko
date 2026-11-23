@@ -28,9 +28,10 @@ The browser tools use the Chromium named by `CHROME`, or Playwright's own (`npx 
 | `node tools/sound.mjs` | That every sound that's there is found and plays when it should |
 | `node tools/perf.mjs`, `tools/perf-parts.mjs`, `tools/load.mjs` | What a picture costs (triangles, draw calls, time), what makes it cost that, and a first visit on a slow line |
 | `node tools/carry.mjs`, `pass.mjs`, `tackle.mjs`, `slides.mjs`, `dribble.mjs`, `fall.mjs`, `net.mjs`, `practice.mjs`, `wire.mjs` | One part of the match each, measured in Node with no picture |
+| `node tools/line.mjs [pictures a second]` | How a page that is not the host's shows the match over good and poor lines: how far behind, and how often it stands still |
 | `node tools/look.mjs`, `levels.mjs`, `menus.mjs`, `slide.mjs`, `goal.mjs`, `title.mjs` | Stills to look at, in `shots/` (which git ignores) |
 
-Online play can't be run from this repo alone. `tools/rig.mjs`, `net-check.mjs`, `online-menu.mjs` and `tags-check.mjs` (the names over other people's players) stand in for Patch's rooms on one PC, and need a checkout of Patch's own game host, which isn't public (`PATCH_REPO`). Without it, try online play on Patch: publish a private version and open it in two browsers.
+Online play can't be run from this repo alone. `tools/rig.mjs`, `net-check.mjs`, `online-menu.mjs`, `tags-check.mjs` (the names over other people's players) and `hitch.mjs` (late pictures, and the match standing still on a page that is not the host's) stand in for Patch's rooms on one PC, and need a checkout of Patch's own game host, which isn't public (`PATCH_REPO`). Without it, try online play on Patch: publish a private version and open it in two browsers.
 
 Milliseconds from the performance tools swing from run to run when anything else uses the graphics card. Trust the counts of triangles and draw calls first.
 
