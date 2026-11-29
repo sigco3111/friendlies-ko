@@ -1,44 +1,52 @@
----
-kind: game
-engine: three.js
----
+# Friendlies 한글판 (프렌들리즈)
 
-# Friendlies
+만화 같은 선수들, 큰 골대, 더 큰 태클 — 언덕 위 골목 축구장에서 펼쳐지는 스트릿 풋살 게임 **Friendlies**의 비공식 한국어 번역 포크입니다.
 
-Street football with your friends: funny bean-bodied players, big goals and bigger slide tackles, up to five a side, on a painted court high in a hillside of colourful houses above the bay. No fouls, no offside, and the ball never leaves the cage.
+- **원작**: [blendi/friendlies (Patch)](https://patch.gg/games/blendi/friendlies) (v1.0.7)
+- **한글판 플레이**: https://sigco3111.github.io/friendlies-ko/
+- 원작 README: [README.en.md](README.en.md)
 
-On Patch as `blendi/friendlies`: https://patch.gg/games/blendi/friendlies
+## 한글판 안내
 
-> **The game's sounds aren't in this repo.** Its 30 sounds are cut from recordings whose licence allows them inside a game but not as files anyone can download. Without them the game builds and plays, nearly silent apart from its music. [MISSING_ASSETS.md](MISSING_ASSETS.md) says where each comes from and how to put it back with one script.
+- 메뉴, 조작법, 설정, 크레딧, 경기 중 안내(득점/승리/시점 등), 로딩 문구까지 한글화했습니다.
+- 제목 로고(FR¡ENDLIES)와 곡명(Casa Bossa Nova 등), 컨트롤러 버튼 이름은 원작 그대로 둡니다.
+- 원작은 라틴 문자 전용 자체 SVG 레터링을 쓰기 때문에, 한글은 같은 3겹(그림자·테두리·페인트) 스타일의 **Jua 폰트(OFL)** 렌더링을 추가해 어울리게 처리했습니다.
+- **온라인 대전 제외**: 원작의 멀티플레이(친구와 방 만들기, 빠른 매치)는 Patch 전용 rooms API(window.patch)라 patch.gg 밖에서는 동작하지 않아, 한글판에서는 해당 버튼이 자동으로 꺼집니다. AI가 채워주는 **혼자 하기(1:1 ~ 5:5)** 와 **연습 모드**는 그대로 즐길 수 있습니다.
+- **효과음 제외, 음악 유지**: 원작 저장소에도 효과음 30개가 없습니다(Sonniss GDC 번들 라이선스상 파일 재배포 불가 — [MISSING_ASSETS.md](MISSING_ASSETS.md)). 그래서 경기 중 발소리·휘파람 등 효과음은 없지만, Kevin MacLeod의 음악 5곡(CC BY 4.0)은 정상 재생됩니다.
 
-## What's in it
+## 조작
 
-- **A match on real physics.** The ball, the players and every tackle are bodies in [Rapier](https://rapier.rs): a slide wins the ball only if its boot reaches it, whoever it reaches goes over as a ragdoll, and the nets give when the ball hits them. The ball at a player's feet is moved by touches, not held by a magnet.
-- **Online play on Patch's rooms**, up to ten people: a room with an invite link, or a quick match. One player's page plays the match and tells the others; any place nobody takes is played by the game, and people can join or leave while a match is on.
-- **A match alone** against players the game plays itself, one to five a side, and a practice mode with a team-mate who only passes back.
-- **A controller, or keys and mouse.** The game shows the buttons of the pad in your hands, and works with the pad alone from the title to full time.
-- **Graphics that fit the PC.** High, Medium and Low, or Auto, which steps down by itself when pictures come too slowly.
+|  | 키보드·마우스 | 컨트롤러 |
+| --- | --- | --- |
+| 이동 | WASD 또는 방향키 | 왼쪽 스틱 |
+| 달리기 | Shift | 오른쪽 트리거 |
+| 패스 (길게 누르면 강하게) | J, Space 또는 마우스 왼쪽 | 아래 버튼 |
+| 슛 / 태클 | K 또는 마우스 오른쪽 | 오른쪽 버튼 |
+| 슬라이딩 | L 또는 E | 왼쪽 버튼 |
+| 시점 변경 | C / V(와이드) | 왼쪽 가운데 버튼 / 스틱 클릭 |
+| 메뉴 | Esc | 오른쪽 가운데 버튼 |
+| 음악 / 다음 곡 | M / N | |
 
-## Run it
+## 실행 (로컬)
 
-It takes Node 22 or newer.
+Node 22 이상이 필요합니다.
 
 ```sh
 npm ci
-npm run build      # makes dist/, the game as Patch serves it
-npm run serve      # serves dist/ at http://localhost:5560
+npm run build      # dist/ 생성 (이 폴더가 배포본)
+npm run serve      # http://localhost:5560 에서 실행
 ```
 
-There is no dev server: build, then serve. Playing with other people needs Patch's rooms, so on your own PC the two online buttons are off; publish a version on Patch to try them.
+## 기술 스택
 
-Controls: the left stick or WASD to move, the right trigger or Shift to sprint, the bottom button, J, Space or the left mouse button to pass (hold for more), the right button, K or the right mouse button to shoot or put a foot in, the left button, L or E to slide. They are all on the Controls page in the game's menu.
+- 순수 JavaScript + [three.js](https://threejs.org) (WebGL) + [Rapier](https://rapier.rs) 물리 엔진, Vite 정적 번들
+- 경기 규칙(`src/match.js`)은 그리기와 분리되어 Node에서도 돌아가며, 도구로 수천 판의 자동 경기 검증 가능
+- 한글 렌더링: `src/letters.js`에 SVG `<text>` 폴백 추가 (Jua, SIL OFL 1.1)
 
-[AGENTS.md](AGENTS.md) says how to check and change it, and where things live.
+## 라이선스
 
-## How it's built
-
-A browser game in plain JavaScript on [three.js](https://threejs.org) (WebGL) and Rapier, bundled by Vite into a folder of static files. The rules of the match (`src/match.js`) know nothing of drawing and run in Node, which is how the tools play thousands of matches with nobody watching. The houses and the players are models generated from the game's own concept pictures; the players are cut apart at their joints so the same pieces run, slide and fall as ragdolls.
-
-## Licence
-
-The code is MIT ([LICENSE](LICENSE)). The art in this repo is open: our own work (the models, the paintings and everything drawn in code) is CC0 1.0, and the music is CC BY 4.0, by Kevin MacLeod (credit required). [LICENSE-ART](LICENSE-ART) and [ASSETS.md](ASSETS.md) have the details. The released game's art licence is proprietary only because it ships the sounds this repo leaves out: a fork that ships them must keep it so, and a fork that doesn't can be open throughout.
+- 코드: MIT (원작 그대로, [LICENSE](LICENSE))
+- 원작 자체 아트(집·선수 모델, 그림): CC0 1.0 ([LICENSE-ART](LICENSE-ART))
+- 음악: Kevin MacLeod, CC BY 4.0 ([CREDITS.md](CREDITS.md) 크레딧 유지)
+- 한글 폰트: Jua — SIL Open Font License 1.1 ([public/fonts/OFL.txt](public/fonts/OFL.txt))
+- 이 저장소는 원작자와 무관한 비공식 한글화 포크이며, 원작 크레딧을 그대로 유지합니다.

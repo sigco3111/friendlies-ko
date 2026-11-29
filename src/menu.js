@@ -24,17 +24,17 @@ import { NAMES as GRAPHICS } from './quality.js';
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
-const WHY = { room_not_found: 'That room has gone.', room_full: 'That room is full.', room_needs_update: 'That room is on a newer version: reload the page.', lost: 'The connection was lost.', failed: 'Could not connect. Try again.', room_unreachable: 'Could not reach the room. Try again.' };
+const WHY = { room_not_found: '그 방은 사라졌어요.', room_full: '그 방은 가득 찼어요.', room_needs_update: '그 방은 새 버전을 씁니다: 페이지를 새로고침하세요.', lost: '연결이 끊어졌어요.', failed: '연결할 수 없어요. 다시 시도하세요.', room_unreachable: '방에 닿을 수 없어요. 다시 시도하세요.' };
 const MINUTES = [2, 3, 5];
 // (what does what: with the keys and mouse, and with a pad, whose buttons are drawn as that make of pad has them)
 const or = '<i class="or">or</i>';
 const KEYS = [
-  [[['W', 'A', 'S', 'D'], 'Move'], [['Shift'], 'Sprint'], [['J', or, mouse(0)], 'Pass (hold for more)'], [['K', or, mouse(2)], 'Shoot, or tackle'], [['L', or, 'E'], 'Slide']],
-  [[['C'], 'View'], [['V'], 'Wide view'], [['Esc'], 'Menu'], [['M'], 'Music'], [['N'], 'Next song']],
+  [[['W', 'A', 'S', 'D'], '이동'], [['Shift'], '달리기'], [['J', or, mouse(0)], '패스 (길게 누르면 강하게)'], [['K', or, mouse(2)], '슛 / 태클'], [['L', or, 'E'], '슬라이딩']],
+  [[['C'], '시점'], [['V'], '넓은 시점'], [['Esc'], '메뉴'], [['M'], '음악'], [['N'], '다음 곡']],
 ];
 const PADS = (mk) => [
-  [[[glyph('move', mk)], 'Move'], [[glyph('sprint', mk)], 'Sprint'], [[glyph('pass', mk)], 'Pass (hold for more)'], [[glyph('shoot', mk)], 'Shoot, or tackle'], [[glyph('slide', mk)], 'Slide']],
-  [[[glyph('view', mk)], 'View'], [[glyph('wide', mk)], 'Wide view'], [[glyph('menu', mk)], 'Menu']],
+  [[[glyph('move', mk)], '이동'], [[glyph('sprint', mk)], '달리기'], [[glyph('pass', mk)], '패스 (길게 누르면 강하게)'], [[glyph('shoot', mk)], '슛 / 태클'], [[glyph('slide', mk)], '슬라이딩']],
+  [[[glyph('view', mk)], '시점'], [[glyph('wide', mk)], '넓은 시점'], [[glyph('menu', mk)], '메뉴']],
 ];
 
 export function createMenu({ net, snd, host, kits, tracks, credits }) {
@@ -64,63 +64,63 @@ export function createMenu({ net, snd, host, kits, tracks, credits }) {
   const A = (id, name, act, o = {}) => ({ id, name, act, ...o });
   const go = (to) => () => { cameFrom = page === 'root' ? to : ''; const from = page; page = to; sel = -1; snd(to === 'root' ? 'back' : 'choose'); draw(); if (to === 'root') { const i = items.findIndex((it) => it.id === from); if (i >= 0) { sel = i; draw(); } } };
   const does = (what, kind = 'choose') => () => { snd(kind); host.does(what); };
-  const back = A('back', 'Back', go('root'), { gap: true });
+  const back = A('back', '뒤로', go('root'), { gap: true });
   function model(pg) {
     const s = net.state, g = host.game();
     if (pg === 'main') {
       const on = net.available;
-      return { note: s.why ? WHY[s.why] ?? WHY.failed : on ? '' : 'Playing with other people is on Patch.', first: on ? 'friend' : 'alone', items: [
-        A('friend', 'Play with friends', does('friend'), { off: !on }), A('quick', 'Quick match', does('quick'), { off: !on }), A('alone', 'Play alone', go('alone')),
-        A('controls', 'Controls', go('controls'), { small: true, gap: true }), A('settings', 'Settings', go('settings'), { small: true }), A('credits', 'Credits', go('credits'), { small: true }),
+      return { note: s.why ? WHY[s.why] ?? WHY.failed : on ? '' : '온라인 대전은 Patch(patch.gg)에서만 가능합니다.', first: on ? 'friend' : 'alone', items: [
+        A('friend', '친구와 함께', does('friend'), { off: !on }), A('quick', '빠른 매치', does('quick'), { off: !on }), A('alone', '혼자 하기', go('alone')),
+        A('controls', '조작법', go('controls'), { small: true, gap: true }), A('settings', '설정', go('settings'), { small: true }), A('credits', '크레딧', go('credits'), { small: true }),
       ] };
     }
-    if (pg === 'alone') return { head: 'Play alone', vals: true, first: 'kick', note: items[sel]?.id === 'practice' ? 'No clock, and nobody against you.' : '', items: [
-      { id: 'sides', name: 'Players', words: [1, 2, 3, 4, 5].map((n) => `${n} a side`), get: () => clamp(SET.sides, 1, 5) - 1, set: (v) => { SET.sides = v + 1; } },
-      { id: 'minutes', name: 'Length', words: MINUTES.map((n) => `${n} minutes`), get: () => Math.max(0, MINUTES.indexOf(SET.minutes)), set: (v) => { SET.minutes = MINUTES[v]; } },
-      A('kick', 'Kick off', does('kick', 'start'), { gap: true }), A('practice', 'Practice', does('practice', 'start'), { small: true }), back,
+    if (pg === 'alone') return { head: '혼자 하기', vals: true, first: 'kick', note: items[sel]?.id === 'practice' ? '시간 제한도, 상대도 없이 연습합니다.' : '', items: [
+      { id: 'sides', name: '인원', words: [1, 2, 3, 4, 5].map((n) => `${n} : ${n}`), get: () => clamp(SET.sides, 1, 5) - 1, set: (v) => { SET.sides = v + 1; } },
+      { id: 'minutes', name: '경기 시간', words: MINUTES.map((n) => `${n}분`), get: () => Math.max(0, MINUTES.indexOf(SET.minutes)), set: (v) => { SET.minutes = MINUTES[v]; } },
+      A('kick', '경기 시작', does('kick', 'start'), { gap: true }), A('practice', '연습', does('practice', 'start'), { small: true }), back,
     ] };
-    if (pg === 'joining') return { head: 'Finding a game', items: [A('leave', 'Cancel', does('leave', 'back'))] };
+    if (pg === 'joining') return { head: '상대를 찾는 중', items: [A('leave', '취소', does('leave', 'back'))] };
     if (pg === 'room') {
-      const side = (t) => { const mine = s.players.filter((p) => p.team === t), who = mine.map((p) => `<div class="who${p.me ? ' me' : ''}">${esc(p.name)}${p.host ? ' ★' : ''}</div>`); while (who.length < s.sides) who.push('<div class="who bot">Played by the game</div>'); return `<div class="side" style="--kit:${kits[t].shirt}"><h3>${letter(kits[t].name, { size: 17, drop: 0.08 })}</h3>${who.join('')}</div>`; };
+      const side = (t) => { const mine = s.players.filter((p) => p.team === t), who = mine.map((p) => `<div class="who${p.me ? ' me' : ''}">${esc(p.name)}${p.host ? ' ★' : ''}</div>`); while (who.length < s.sides) who.push('<div class="who bot">AI가 플레이</div>'); return `<div class="side" style="--kit:${kits[t].shirt}"><h3>${letter(kits[t].name, { size: 17, drop: 0.08 })}</h3>${who.join('')}</div>`; };
       return {
-        head: s.quick ? 'Quick match' : 'Your room', sub: `ROOM ${esc(s.code ?? '')}`, body: `<div class="teams">${side(0)}${side(1)}</div>`, first: s.host ? 'start' : 'team',
-        note: link ? esc(link) : s.host ? '' : `Waiting for ${esc(s.hostName || 'the host')} to start`,
+        head: s.quick ? '빠른 매치' : '내 방', sub: `방 코드 ${esc(s.code ?? '')}`, body: `<div class="teams">${side(0)}${side(1)}</div>`, first: s.host ? 'start' : 'team',
+        note: link ? esc(link) : s.host ? '' : `${esc(s.hostName || '방장')} 님이 시작하길 기다리는 중`,
         items: [
-          ...(s.host ? [A('start', 'Start match', does('start', 'start')), { id: 'sides', name: 'Players', words: [1, 2, 3, 4, 5].map((n) => `${n} a side`), get: () => clamp(s.sides, 1, 5) - 1, set: (v) => host.does(v + 1 > s.sides ? 'more' : 'fewer'), arrows: ['fewer', 'more'], small: true }] : []),
-          A('team', 'Switch team', does('team'), { small: true }), A('invite', copied || 'Copy invite link', invite, { small: true }), A('leave', 'Leave', does('leave', 'back'), { small: true }),
+          ...(s.host ? [A('start', '경기 시작', does('start', 'start')), { id: 'sides', name: '인원', words: [1, 2, 3, 4, 5].map((n) => `${n} : ${n}`), get: () => clamp(s.sides, 1, 5) - 1, set: (v) => host.does(v + 1 > s.sides ? 'more' : 'fewer'), arrows: ['fewer', 'more'], small: true }] : []),
+          A('team', '팀 바꾸기', does('team'), { small: true }), A('invite', copied || '초대 링크 복사', invite, { small: true }), A('leave', '나가기', does('leave', 'back'), { small: true }),
         ],
       };
     }
-    if (pg === 'pause') return { head: g.practice ? 'Practice' : 'Paused', note: g.role === 'alone' ? '' : `The match goes on.${g.line ? ` ${g.line}` : ''}`, items: [
-      A('keep', 'Resume', resume), ...(g.role === 'alone' ? [A('again', 'Start again', () => { snd('start'); open = false; host.does('again'); draw(); })] : []),
-      A('controls', 'Controls', go('controls'), { small: true, gap: true }), A('settings', 'Settings', go('settings'), { small: true }), A('title', 'Leave the match', does('title', 'back'), { small: true }),
+    if (pg === 'pause') return { head: g.practice ? '연습' : '일시정지', note: g.role === 'alone' ? '' : `경기는 계속됩니다.${g.line ? ` ${g.line}` : ''}`, items: [
+      A('keep', '계속하기', resume), ...(g.role === 'alone' ? [A('again', '다시 시작', () => { snd('start'); open = false; host.does('again'); draw(); })] : []),
+      A('controls', '조작법', go('controls'), { small: true, gap: true }), A('settings', '설정', go('settings'), { small: true }), A('title', '경기 나가기', does('title', 'back'), { small: true }),
     ] };
     if (pg === 'over') {
       const [a, b] = g.score, won = a === b ? -1 : a > b ? 0 : 1;
       return {
-        head: 'Full time', note: g.role === 'shown' ? `Waiting for ${esc(s.hostName || 'the host')}` : '',
-        body: `<div class="score"><span class="dot" style="background:${kits[0].shirt}"></span>${letter(`${a} - ${b}`, { size: 62, drop: 0.12 })}<span class="dot" style="background:${kits[1].shirt}"></span></div><div class="result" style="--side:${won < 0 ? '#fff8ea' : kits[won].shirt}">${letter(won < 0 ? 'A draw' : `${kits[won].name}s win`, { size: 30 })}</div>`,
-        items: g.role === 'shown' ? [A('title', 'Leave', does('title', 'back'))]
-          : [A('again', 'Play again', does('again', 'start')), ...(g.role === 'host' ? [A('lobby', 'Back to the room', does('lobby'))] : []), ...(host.titled ? [A('title', g.role === 'host' ? 'Leave' : 'Menu', does('title', 'back'), { small: true })] : [])],
+        head: '경기 종료', note: g.role === 'shown' ? `${esc(s.hostName || '방장')} 님을 기다리는 중` : '',
+        body: `<div class="score"><span class="dot" style="background:${kits[0].shirt}"></span>${letter(`${a} - ${b}`, { size: 62, drop: 0.12 })}<span class="dot" style="background:${kits[1].shirt}"></span></div><div class="result" style="--side:${won < 0 ? '#fff8ea' : kits[won].shirt}">${letter(won < 0 ? '무승부' : `${kits[won].name}팀 승리`, { size: 30 })}</div>`,
+        items: g.role === 'shown' ? [A('title', '나가기', does('title', 'back'))]
+          : [A('again', '다시 하기', does('again', 'start')), ...(g.role === 'host' ? [A('lobby', '방으로 돌아가기', does('lobby'))] : []), ...(host.titled ? [A('title', g.role === 'host' ? '나가기' : '메뉴', does('title', 'back'), { small: true })] : [])],
       };
     }
-    if (pg === 'settings') return { head: 'Settings', vals: true, items: [
-      { id: 'sound', name: 'Sound', slide: 'sound' }, { id: 'music', name: 'Music', slide: 'music' },
-      { id: 'tune', name: 'Menu music', words: TUNES.map((t) => t[1]), get: () => clamp(SET.tune, 0, TUNES.length - 1), set: (v) => { SET.tune = v; }, wrap: true },
-      { id: 'matchMusic', name: 'Match music', words: ['Off', ...tracks.map((t) => t[1])], get: () => (SET.matchMusic ? clamp(SET.track, 0, tracks.length - 1) + 1 : 0), set: (v) => { SET.matchMusic = v > 0; if (v > 0) SET.track = v - 1; }, wrap: true },
-      { id: 'view', name: 'View', words: ['From the side', 'Wide', 'Behind you'], get: () => clamp(SET.view, 0, 2), set: (v) => { SET.view = v; }, wrap: true },
-      { id: 'graphics', name: 'Graphics', words: GRAPHICS, get: () => clamp(SET.graphics, 0, GRAPHICS.length - 1), set: (v) => { SET.graphics = v; }, wrap: true },
-      { id: 'full', name: 'Full screen', words: ['Off', 'On'], get: () => (document.fullscreenElement ? 1 : 0), set: (v) => { try { if (v) document.documentElement.requestFullscreen?.()?.catch?.(() => {}); else document.exitFullscreen?.()?.catch?.(() => {}); } catch { /* (not allowed just now) */ } }, live: true },
+    if (pg === 'settings') return { head: '설정', vals: true, items: [
+      { id: 'sound', name: '효과음', slide: 'sound' }, { id: 'music', name: '음악', slide: 'music' },
+      { id: 'tune', name: '메뉴 음악', words: TUNES.map((t) => t[1]), get: () => clamp(SET.tune, 0, TUNES.length - 1), set: (v) => { SET.tune = v; }, wrap: true },
+      { id: 'matchMusic', name: '경기 음악', words: ['끄기', ...tracks.map((t) => t[1])], get: () => (SET.matchMusic ? clamp(SET.track, 0, tracks.length - 1) + 1 : 0), set: (v) => { SET.matchMusic = v > 0; if (v > 0) SET.track = v - 1; }, wrap: true },
+      { id: 'view', name: '시점', words: ['측면', '와이드', '선수 뒤'], get: () => clamp(SET.view, 0, 2), set: (v) => { SET.view = v; }, wrap: true },
+      { id: 'graphics', name: '그래픽', words: GRAPHICS, get: () => clamp(SET.graphics, 0, GRAPHICS.length - 1), set: (v) => { SET.graphics = v; }, wrap: true },
+      { id: 'full', name: '전체 화면', words: ['끄기', '켜기'], get: () => (document.fullscreenElement ? 1 : 0), set: (v) => { try { if (v) document.documentElement.requestFullscreen?.()?.catch?.(() => {}); else document.exitFullscreen?.()?.catch?.(() => {}); } catch { /* (not allowed just now) */ } }, live: true },
       back,
     ] };
     if (pg === 'controls') {
       const pad = SET.pad ?? hands.device === 'pad', T = pad ? PADS(make()) : KEYS;
       return {
-        head: 'Controls', vals: true,
+        head: '조작법', vals: true,
         body: `<div class="ctl">${T.map((col) => `<div class="keys">${col.map(([caps, what]) => `<b>${caps.map((c) => (c.startsWith('<') ? c : cap(c))).join('')}</b><span>${what}</span>`).join('')}</div>`).join('')}</div>`,
         items: [
-          { id: 'pad', name: 'Shown for', words: ['Keyboard', 'Controller'], get: () => (pad ? 1 : 0), set: (v) => { SET.pad = Boolean(v); } },
-          ...(pad ? [{ id: 'buttons', name: 'Buttons', words: MAKES, get: () => clamp(SET.buttons, 0, MAKES.length - 1), set: (v) => { SET.buttons = v; }, wrap: true }] : []),
+          { id: 'pad', name: '표시 대상', words: ['키보드', '컨트롤러'], get: () => (pad ? 1 : 0), set: (v) => { SET.pad = Boolean(v); } },
+          ...(pad ? [{ id: 'buttons', name: '버튼', words: MAKES, get: () => clamp(SET.buttons, 0, MAKES.length - 1), set: (v) => { SET.buttons = v; }, wrap: true }] : []),
           back,
         ],
       };
@@ -130,7 +130,7 @@ export function createMenu({ net, snd, host, kits, tracks, credits }) {
   async function invite() {
     snd('choose');
     const r = await net.invite();
-    copied = r ? (r.copied ? 'Link copied' : 'Copy this link') : 'No link'; link = r && !r.copied ? r.link : ''; draw();
+    copied = r ? (r.copied ? '링크 복사됨' : '이 링크를 복사하세요') : '링크 없음'; link = r && !r.copied ? r.link : ''; draw();
     setTimeout(() => { copied = ''; link = ''; draw(); }, 4000);
   }
   function resume() { if (root() !== 'pause') return; snd('choose'); open = false; page = 'root'; draw(); host.resumed?.(); }
@@ -176,8 +176,8 @@ export function createMenu({ net, snd, host, kits, tracks, credits }) {
     const deep = page !== 'root' || pg === 'pause' || pg === 'alone';
     shownMake = make(); shownDevice = hands.device;
     put(foot, 'foot', hands.device === 'pad'
-      ? `<span>${glyph('move', shownMake)} Move</span><span>${glyph('choose', shownMake)} Choose</span>${deep ? `<span>${glyph('back', shownMake)} Back</span>` : ''}`
-      : `<span>${cap('↑')}${cap('↓')} Move</span><span>${cap('Enter')} Choose</span>${deep ? `<span>${cap('Esc')} Back</span>` : ''}`);
+      ? `<span>${glyph('move', shownMake)} 이동</span><span>${glyph('choose', shownMake)} 선택</span>${deep ? `<span>${glyph('back', shownMake)} 뒤로</span>` : ''}`
+      : `<span>${cap('↑')}${cap('↓')} 이동</span><span>${cap('Enter')} 선택</span>${deep ? `<span>${cap('Esc')} 뒤로</span>` : ''}`);
     place();
   }
 

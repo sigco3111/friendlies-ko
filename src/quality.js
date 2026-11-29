@@ -8,7 +8,7 @@ import { SET, save } from './settings.js';
 
 export const LEVELS = ['low', 'medium', 'high'];
 /** What the setting says: the first leaves it to the game. */
-export const NAMES = ['Auto', 'High', 'Medium', 'Low'];
+export const NAMES = ['자동', '높음', '중간', '낮음'];
 /**
  * What each level asks for.
  * `pixels`: the most points a picture is drawn with (a bigger window is drawn at this many and stretched);

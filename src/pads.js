@@ -37,7 +37,7 @@ export function makeOf(id = '') {
   return 'other';
 }
 /** What is said when the make is set by hand; the first is to go by the pad itself. */
-export const MAKES = ['Auto', 'PlayStation', 'Xbox', 'Nintendo'];
+export const MAKES = ['자동', 'PlayStation', 'Xbox', 'Nintendo'];
 /** The make whose buttons are shown: as set, or else as the pad in use says. */
 export function make() {
   const seen = makeOf(pad()?.id);

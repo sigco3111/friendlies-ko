@@ -80,8 +80,28 @@ export function wide(text) {
  * its own; `bare`: with no size of its own (the page sizes it). Sizes are in the page's own unit (--u: 1 on a window
  * 900 high). The page colours it: --paint, --edge and --shade.
  */
+// 한글 등 자체 글자표(G)에 없는 문자가 섞이면, 같은 세 겹(그림자·테두리·페인트) 느낌의 SVG <text>로 그린다.
+// 폰트는 Jua(OFL): 통통하고 둥근 손그림체와 어울리는 굵은 고딕.
+const HANGUL = /[\u1100-\u11FF\u3130-\u318F\uAC00-\uD7A3\uFF01-\uFF60]/;
+function letterText(s, { size, edge, drop, cls, bare }) {
+  const F = 1.18;   // 글자 크기: 대문자 높이 1에 대한 비율 (Jua의 x-높이에 맞춤)
+  const pad = W / 2 + edge + 0.03;
+  let units = 0;
+  for (const c of s) units += HANGUL.test(c) ? 1.04 : c === ' ' ? 0.38 : /[0-9]/.test(c) ? 0.66 : /[A-Z]/.test(c) ? 0.74 : 0.4;
+  const w = units * F + pad * 2, h = 1 + pad * 2 + drop + 0.18, base = pad + F * 0.82;
+  const body = s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const attrs = `x="${pad.toFixed(3)}" y="${base.toFixed(3)}" font-family="'Jua','Noto Sans KR',sans-serif" font-size="${F}" font-weight="400"`;
+  const px = (v) => (v * size).toFixed(1);
+  return `<svg class="lt lt-ko ${cls}"${bare ? '' : ` style="width:calc(${px(w)}px * var(--u, 1));height:calc(${px(h)}px * var(--u, 1))"`} viewBox="0 0 ${w.toFixed(3)} ${h.toFixed(3)}" aria-label="${s.replace(/[&<>"]/g, '')}" role="img">`
+    + `<text ${attrs} fill="var(--shade)" transform="translate(0 ${drop})">${body}</text>`
+    + `<text ${attrs} fill="var(--edge)" stroke="var(--edge)" stroke-width="0.16" stroke-linejoin="round">${body}</text>`
+    + `<text ${attrs} fill="var(--paint)">${body}</text></svg>`;
+}
+
 export function letter(text, { size = 24, edge = 0.09, drop = 0.1, wobble = 1, cls = '', bare = false } = {}) {
-  const s = String(text).toUpperCase(), pad = W / 2 + edge + 0.03, w = wide(s) + pad * 2, h = 1 + pad * 2 + drop + 0.06;
+  const s = String(text).toUpperCase();
+  if ([...s].some((c) => HANGUL.test(c))) return letterText(s, { size, edge, drop, cls, bare });
+  const pad = W / 2 + edge + 0.03, w = wide(s) + pad * 2, h = 1 + pad * 2 + drop + 0.06;
   let x = pad + W / 2, inner = '', over = '', seed = 7;
   for (let i = 0; i < s.length; i++) {
     const c = s[i]; if (c === ' ') { x += SPACE; continue; }

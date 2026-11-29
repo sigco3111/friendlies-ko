@@ -1,14 +1,15 @@
 <!doctype html>
-<html lang="en">
+<html lang="ko">
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Friendlies</title>
+    <title>Friendlies 한글판</title>
     <link rel="icon" href="data:,">
     <link rel="preload" as="image" href="./ui/pitch.jpg">
     <style>
+      @font-face { font-family: 'Jua'; src: url('./fonts/Jua-Regular.ttf') format('truetype'); font-weight: 400; font-style: normal; font-display: swap; }
       :root { --u: 1; --x0: max(8.5vw, calc(40px * var(--u))); --navy: #17243a; --sun: #ffe14a; --cream: #fff8ea; }
-      html, body { margin: 0; height: 100%; overflow: hidden; background: #1d3a4a; font-family: system-ui, "Segoe UI", sans-serif; color: #fff; user-select: none; }
+      html, body { margin: 0; height: 100%; overflow: hidden; background: #1d3a4a; font-family: 'Jua', system-ui, "Segoe UI", sans-serif; color: #fff; user-select: none; }
       #view, #view canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
       #view canvas { transition: filter 0.3s; }
       .tags { position: fixed; inset: 0; pointer-events: none; overflow: hidden; }
@@ -142,7 +143,7 @@
     <div id="power"><div id="bar"></div></div>
     <div id="cam"></div>
     <div id="hint"></div>
-    <button id="out">Menu</button>
+    <button id="out">메뉴</button>
     <div id="ui">
       <div class="shadeL"></div><div class="veil"></div>
       <div class="logo"><!--logo--></div>

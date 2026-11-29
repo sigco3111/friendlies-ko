@@ -139,9 +139,9 @@ export function createSound(m, { you = 0 } = {}) {
       });
     },
     /** Music on and off; the next piece; and everything on and off. Each says what it has done, in words to show. */
-    toggleMusic() { SET.matchMusic = !SET.matchMusic; if (SET.matchMusic && SET.music <= 0) SET.music = 0.7; save(); level(); playTune(); return state.music ? `Music: ${MUSIC[state.track][1]}` : 'Music off'; },
-    nextTrack() { SET.track = (state.track + 1) % MUSIC.length; SET.matchMusic = true; if (SET.music <= 0) SET.music = 0.7; save(); level(); playTune(); return `Music: ${MUSIC[state.track][1]}`; },
-    toggleAll() { SET.sound = SET.sound > 0 ? 0 : 0.8; save(); level(); playTune(); return state.on ? 'Sound on' : 'Sound off'; },
+    toggleMusic() { SET.matchMusic = !SET.matchMusic; if (SET.matchMusic && SET.music <= 0) SET.music = 0.7; save(); level(); playTune(); return state.music ? `음악: ${MUSIC[state.track][1]}` : '음악 끔'; },
+    nextTrack() { SET.track = (state.track + 1) % MUSIC.length; SET.matchMusic = true; if (SET.music <= 0) SET.music = 0.7; save(); level(); playTune(); return `음악: ${MUSIC[state.track][1]}`; },
+    toggleAll() { SET.sound = SET.sound > 0 ? 0 : 0.8; save(); level(); playTune(); return state.on ? '효과음 켬' : '효과음 끔'; },
     /** A setting was changed elsewhere (the menu): how loud things are, the music. */
     refresh() { level(); playTune(); },
     /** Held still (the match is, while its menu is up) and let go again: nothing is heard meanwhile. */

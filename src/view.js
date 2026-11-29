@@ -31,8 +31,8 @@ import { buildPlace } from './place.js';
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 const ease = (dt, rate) => 1 - Math.exp(-dt * rate);
 export const KITS = [
-  { shirt: '#ff5a4d', trim: '#ffe9a8', shorts: '#fff6e6', socks: '#ff5a4d', name: 'Red' },
-  { shirt: '#3f8cff', trim: '#bfe3ff', shorts: '#1b2f66', socks: '#f4f7ff', name: 'Blue' },
+  { shirt: '#ff5a4d', trim: '#ffe9a8', shorts: '#fff6e6', socks: '#ff5a4d', name: '레드' },
+  { shirt: '#3f8cff', trim: '#bfe3ff', shorts: '#1b2f66', socks: '#f4f7ff', name: '블루' },
 ];
 const SKINS = ['#ffcfa3', '#d99a6c', '#8f5b3d', '#ffe0c2', '#b87a52', '#6e4630'], HAIRS = ['#33221a', '#f2b23c', '#a34a24', '#18181d', '#f3ece0', '#e0523a', '#7a4fd0'];
 
