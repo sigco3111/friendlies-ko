@@ -1,0 +1,31 @@
+# Secrets
+.env
+.env.*
+!.env.example
+*.pem
+
+# Builds and what they need. Builds go in a release, with pch publish, not in the repo.
+/dist/
+node_modules/
+
+# Pictures from the tools, and the stand-in for Patch's rooms on this PC
+/shots/
+/.rig/
+
+# Made by the build (build.mjs): a copy of CREDITS.md, and the list of the sounds that are there
+/public/CREDITS.md
+/public/sound/have.json
+
+# Editors and systems
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+*.log
+
+# What MISSING_ASSETS.md says to get: the Sonniss recordings, and the sounds cut from them. Their licence bars
+# passing them on, so they never go in git. The music (music-*.ogg) is CC BY and is here.
+/sonniss/
+/public/sound/*.ogg
+/public/sound/sounds.json
+!/public/sound/music-*.ogg
